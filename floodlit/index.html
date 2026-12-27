@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floodlit</title>
+<meta name="claude:search" content="Floodlit is a 3D football (soccer) game with invented clubs and players. Open it on a laptop to play, and on up to four phones to use them as console-style gamepads with two sticks, face buttons and shoulders. It has 5, 7 and 11-a-side matches, a cup, swipe penalty shootouts, goal replays, rain, snow and a rooftop cage. A console-style football game with phone controllers.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Barlow:wght@500;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="host">
+  <canvas id="view"></canvas>
+
+  <div id="hud">
+    <div id="bug"></div>
+    <div id="spots" hidden></div>
+    <div id="banner"></div>
+    <div id="chips"></div>
+    <canvas id="radar" width="330" height="214" aria-label="Pitch map"></canvas>
+    <p id="say"></p>
+    <p id="rep">Replay<span>OK to skip</span></p>
+  </div>
+
+  <main id="title">
+    <div>
+      <h1>Floodlit</h1>
+      <p>Console-style football with invented clubs. Your phone is the gamepad.</p>
+      <button class="big" data-do="play">Play</button>
+      <p class="keys">No phone? Arrows move, S pass, D shoot, W through, A lob, Shift sprint, Q change player, X skill. A plugged-in controller works too.</p>
+    </div>
+    <aside>
+      <h2>Pick up your phone</h2>
+      <div id="qr"></div>
+      <p id="padUrl"></p>
+      <p>Scan, then open it in Safari or Chrome. Up to four phones can play.</p>
+      <p id="phones" role="status">Waiting for a phone…</p>
+    </aside>
+  </main>
+
+  <main id="teams">
+    <h2>Pick sides</h2>
+    <div id="sides"></div>
+    <nav><button data-do="back">Back</button><button id="addkeys" data-do="addkeys">Add keyboard player</button><button class="big" data-do="ready">Everyone’s ready</button></nav>
+  </main>
+
+  <main id="setup">
+    <section class="panel"><h2>Match setup</h2><div id="rows"></div><button data-do="back">Back to sides</button></section>
+    <section class="venue"><h3 id="venueName"></h3><p id="venueTip"></p><p id="modeTip"></p></section>
+  </main>
+
+  <main id="bracket">
+    <section class="panel"><h2>Lantern Cup</h2><div id="draw"></div><nav><button class="big" data-do="next">Play next round</button><button data-do="quit">Leave cup</button></nav></section>
+  </main>
+
+  <main id="results">
+    <section class="panel"><h2 id="resHead"></h2><div id="resBody"></div><nav><button class="big" id="nextBtn" data-do="next"></button><button data-do="quit">Change setup</button></nav></section>
+  </main>
+
+  <div id="pause" hidden><section class="panel"><h2>Paused</h2><p id="pauseWhy"></p><div id="pauseList"><button data-do="resume">Carry on</button><button data-do="restart">Restart match</button><button data-do="quit">Change setup</button></div></section></div>
+  <div id="tools"><button id="soundBtn" data-do="sound">Sound on</button><button data-do="full">Full screen</button></div>
+  <div id="busy">Teams are coming out…</div>
+</div>
+
+<div id="pad">
+  <section id="join"><h1>Floodlit</h1><p id="joinMsg">Looking for your laptop…</p><div id="hosts"></div><button id="toScreen">Play on this device instead</button></section>
+  <div id="stage">
+    <section id="gamepad">
+      <header>
+        <button data-k="guard" class="sh"><b>Shield</b></button><button data-k="call" class="sh"><b>Send run</b></button>
+        <div class="mid"><strong><span id="who"></span> <span id="whoName"></span></strong><span id="score"></span></div>
+        <button data-k="fin" class="sh"><b>Curl</b></button><button data-k="run" class="sh"><b>Sprint</b></button>
+      </header>
+      <div class="body">
+        <div id="lstick"><div id="lbase"><div id="lknob"></div></div><small>Move</small></div>
+        <div class="centre"><button data-press="pause">Pause</button><i id="lag"></i><div id="rstick"><div id="rknob"></div><small>Flick: skill</small></div></div>
+        <div class="face"><button data-k="thru"><b>Through</b></button><button data-k="lob"><b>Lob</b></button><button data-k="shoot"><b>Shoot</b></button><button data-k="pass"><b>Pass</b></button></div>
+      </div>
+    </section>
+    <section id="menu">
+      <div class="cross"><button data-press="u" aria-label="Up">▲</button><button data-press="l" aria-label="Left">◀</button><button data-press="r" aria-label="Right">▶</button><button data-press="d" aria-label="Down">▼</button></div>
+      <div class="opts"><p id="hint"></p><button id="side">Move stick: left side</button><button id="edge">Sprint at stick edge: on</button></div>
+      <div class="oks"><button data-press="go" class="ok">OK</button><button data-press="back">Back</button></div>
+    </section>
+    <section id="swipe"><h2 id="swTitle"></h2><p id="swTip"></p><div id="trail"></div><button data-press="pause">Pause</button></section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>const PAD_URL = 'https://claude.ai/artifact/JNtfDfZo6wFRWPtnuKatxm#controller';</script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/kit3d.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/link.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

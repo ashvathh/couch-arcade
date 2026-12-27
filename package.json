@@ -1,0 +1,13 @@
+{
+  "name": "couch-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Five browser games on one server, with phones as controllers",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js",
+    "play": "node build.js && node server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

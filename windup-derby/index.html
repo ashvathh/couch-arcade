@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windup Derby</title>
+<meta name="claude:search" content="Windup Derby is a 3D kart racing game with tin wind-up toy animals. Open it on a laptop to play, and on up to four phones to use them as steering wheels by tilting or thumb. It has eight tracks, cups, knockout, time trial with ghosts, split screen, gadgets and drifting. A party racing game with phone controllers.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="host">
+  <canvas id="view"></canvas>
+  <div id="huds"></div>
+  <canvas id="map" width="360" height="360" aria-label="Track map"></canvas>
+
+  <main id="title">
+    <div class="logo">
+      <h1>Windup<br>Derby</h1>
+      <p>Tin-toy kart racing. Your phone is the steering wheel.</p>
+      <button class="big" data-do="play">Play</button>
+      <p class="keys">No phone? Arrow keys steer, Space drifts, Enter uses a gadget.</p>
+    </div>
+    <aside class="join">
+      <h2>Join with a phone</h2>
+      <div id="qr"></div>
+      <p id="padUrl"></p>
+      <p>Scan, then open it in Safari or Chrome. Up to four phones can play.</p>
+      <p id="phones" role="status">Waiting for a phone…</p>
+    </aside>
+  </main>
+
+  <main id="garage">
+    <h2>Pick a racer</h2>
+    <ul id="seats"></ul>
+    <nav><button data-do="back">Back</button><button class="big" data-do="ready">Everyone’s ready</button></nav>
+  </main>
+
+  <main id="setup">
+    <section class="panel">
+      <h2>Race setup</h2>
+      <div id="rows"></div>
+      <button data-do="back">Back to racers</button>
+    </section>
+    <section class="pick">
+      <div id="pickMap"></div>
+      <h3 id="pickName"></h3>
+      <p id="pickTip"></p>
+      <p id="modeTip"></p>
+    </section>
+  </main>
+
+  <main id="results">
+    <section class="panel">
+      <h2 id="resHead"></h2>
+      <div id="resBody"></div>
+      <nav><button class="big" id="nextBtn" data-do="next"></button><button data-do="quit">Change setup</button></nav>
+    </section>
+  </main>
+
+  <div id="pause" hidden>
+    <section class="panel">
+      <h2>Paused</h2>
+      <p id="pauseWhy"></p>
+      <div id="pauseList"><button data-do="resume">Carry on</button><button data-do="restart">Restart race</button><button data-do="quit">Change setup</button></div>
+    </section>
+  </div>
+
+  <div id="tools"><button id="soundBtn" data-do="sound">Sound on</button><button data-do="full">Full screen</button></div>
+  <div id="busy">Winding up…</div>
+</div>
+
+<div id="pad">
+  <section id="join">
+    <h1>Windup<br>Derby</h1>
+    <p id="joinMsg">Looking for your laptop…</p>
+    <div id="hosts"></div>
+    <button id="toScreen">Play on this device instead</button>
+  </section>
+  <div id="stage">
+    <header><b id="who"></b><span id="whoName"></span><strong id="place"></strong><span id="lapNo"></span><i id="lag"></i>
+      <button id="centre">Set centre</button><button data-press="pause" class="only-drive">Pause</button></header>
+    <section id="dpad">
+      <div class="cross"><button data-press="u" aria-label="Up">▲</button><button data-press="l" aria-label="Left">◀</button><button data-press="r" aria-label="Right">▶</button><button data-press="d" aria-label="Down">▼</button></div>
+      <div class="mid"><p id="hint"></p>
+        <button id="useTilt">Turn on tilt steering</button><button id="side">Steering: left side</button><button id="autoGas" aria-pressed="true">Auto gas</button><button id="help" aria-pressed="true">Steering help</button>
+        <p id="tiltNote"></p></div>
+      <div class="oks"><button data-press="go" class="ok">OK</button><button data-press="back">Back</button></div>
+    </section>
+    <section id="drive">
+      <div id="wheel"><div id="rim"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="#fff3d6" stroke-width="20"/><path d="M22 92h156M100 100v78" stroke="#fff3d6" stroke-width="16" stroke-linecap="round"/><path d="M100 8v20" stroke="var(--me)" stroke-width="22"/><circle cx="100" cy="98" r="24" fill="var(--me)"/></svg></div><span>Slide to steer</span></div>
+      <button id="driftBtn" data-hold="drift"><b>Drift</b><small>Hold in a turn, let go to boost</small></button>
+      <button id="gasBtn" data-hold="gas"><b>Gas</b></button>
+      <button id="itemBtn" data-hold="item"><i id="itemIcon"></i><b id="itemName">Gadget</b></button>
+      <button id="brakeBtn" data-hold="brake"><b>Brake</b></button>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>const PAD_URL = 'https://claude.ai/artifact/1ohTvFPLoNjFMbRiPJkw6B#controller';</script>
+<script src="js/tracks.js"></script>
+<script src="js/course.js"></script>
+<script src="js/race.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/link.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

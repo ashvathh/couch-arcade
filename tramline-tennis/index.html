@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tramline Tennis</title>
+<meta name="claude:search" content="Tramline Tennis is a realistic 3D tennis game for one or two players. Open it on a laptop to play, and on a phone to use it as the racket by swinging it. It has left- and right-handed play, real ball spin and bounce, official scoring, four courts (hard, clay, grass, night), a computer opponent, a three-round tour, practice, split screen and replays. A sports game with phone motion controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="host">
+  <canvas id="view"></canvas>
+  <div id="huds"></div>
+  <table id="board"><tbody></tbody></table>
+  <p id="stake"></p>
+  <p id="call" role="status"></p>
+  <p id="speed"></p>
+  <p id="reel">Replay. Press any button to skip.</p>
+  <p id="keysTip"></p>
+  <p id="eyeTip" role="status"></p>
+  <canvas id="mirror" width="320" height="240" hidden aria-label="Camera view"></canvas>
+  <div id="handPtr" hidden></div>
+  <div id="holdBar" hidden><i></i><span></span></div>
+
+  <main id="title">
+    <section class="logo">
+      <h1>Tramline</h1>
+      <p>Real tennis. Swing your phone, or just your hand.</p>
+      <nav><button class="big" data-do="mode" data-arg="0">1 player</button><button class="big" data-do="mode" data-arg="1">2 players</button><button class="big soft" data-do="mode" data-arg="2">Practice</button></nav>
+      <div class="cam"><button id="camBtn" data-do="cam">Turn on camera</button><p id="titleNote" role="status"></p></div>
+    </section>
+    <aside class="join">
+      <div id="qr"></div>
+      <div><h2>Join with a phone</h2>
+      <p>Scan, then open it in Safari or Chrome. One phone per player.</p>
+      <p id="padUrl"></p>
+      <p id="phones" role="status">Waiting for a phone…</p></div>
+    </aside>
+  </main>
+
+  <main id="setup">
+    <section class="panel">
+      <h2 id="setupHead"></h2>
+      <div id="rows"></div>
+      <p id="setupNote" role="status"></p>
+      <nav><button data-do="back">Back</button><button class="big" data-do="start">Play</button></nav>
+    </section>
+    <div id="cards"></div>
+  </main>
+
+  <main id="results">
+    <section class="panel">
+      <h2 id="resHead"></h2>
+      <p id="resSub"></p>
+      <table id="stats"><tbody></tbody></table>
+      <nav><button data-do="menu">Menu</button><button class="big" id="againBtn" data-do="again"></button></nav>
+    </section>
+  </main>
+
+  <div id="pause" hidden>
+    <section class="panel">
+      <h2>Paused</h2>
+      <p id="pauseWhy"></p>
+      <div id="pauseList"><button data-do="resume">Carry on</button><button data-do="restart">Restart match</button><button data-do="menu">Leave match</button></div>
+    </section>
+  </div>
+
+  <div id="tools"><button id="pauseBtn" data-do="pause">Pause</button><button id="voiceBtn" data-do="voice">Umpire on</button><button id="soundBtn" data-do="sound">Sound on</button><button data-do="full">Full screen</button></div>
+  <div id="busy">Preparing the court…</div>
+</div>
+
+<div id="pad">
+  <section id="join">
+    <h1>Tramline</h1>
+    <p id="joinMsg">Looking for your laptop…</p>
+    <div id="hosts"></div>
+    <button id="toScreen">Play on this device instead</button>
+  </section>
+  <section id="menu">
+    <header><b class="tag" id="padWho"></b><span id="padName"></span></header>
+    <p id="padHint"></p>
+    <div class="cross"><button data-press="u" aria-label="Up">▲</button><button data-press="l" aria-label="Left">◀</button><button data-press="go" class="ok">OK</button><button data-press="r" aria-label="Right">▶</button><button data-press="d" aria-label="Down">▼</button><button data-press="back" class="bk">Back</button></div>
+    <div class="own"><button data-press="hand" id="padHand">Right-handed</button><button data-press="who">Change player</button><button id="useSwing">Turn on swing control</button><button id="sense">Swing needed: medium</button><button id="teachGo">Teach it my swings</button></div>
+    <div id="meter"><i></i><span id="meterText">Try a swing</span></div>
+    <p id="padNote"></p>
+    <div id="teach" hidden><h2 id="teachText"></h2><p id="teachSide"></p><p id="teachSub"></p><button id="teachStop">Close</button></div>
+  </section>
+  <section id="play">
+    <header><b id="padScore"></b><i id="padLag"></i><button data-press="pause">Pause</button></header>
+    <p id="padMsg"></p>
+    <p id="padTip"></p>
+    <button id="toss" hidden>Toss</button>
+    <div class="low">
+      <div id="shots"><button data-kind="0" class="only-thumb">Topspin</button><button data-kind="1">Flat</button><button data-kind="2">Slice</button><button data-kind="3">Lob</button><button data-kind="4">Drop</button></div>
+      <div id="aim"><i id="nub"></i><span>Slide to aim</span></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>const PAD_URL = 'https://claude.ai/artifact/D4CRTM7hw1NtQo99anshob#controller';</script>
+<script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/ball.js"></script>
+<script src="js/match.js"></script>
+<script src="js/people.js"></script>
+<script src="js/stadium.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/link.js"></script>
+<script src="js/swing.js"></script>
+<script src="js/eye.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

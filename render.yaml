@@ -1,0 +1,12 @@
+# Render reads this file: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: couch-arcade
+    runtime: node
+    plan: free
+    # Phones talk to the laptop through this server, so closer means less lag.
+    # Options: singapore, frankfurt, oregon, ohio, virginia. It can't be changed later.
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz

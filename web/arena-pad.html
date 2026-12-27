@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion Arena controller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@800&family=Sofia+Sans:wght@400;700&display=swap">
+<style>
+:root { --brick: #c4432b; --ink: #1b1c20; --chalk: #f4f1e8; --gold: #ffca3a; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--ink); color: var(--chalk); font: 400 18px/1.35 'Sofia Sans', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+h1, .big { font: 800 84px/.82 'Sofia Sans Extra Condensed', Impact, sans-serif; }
+button { border: 0; border-radius: 12px; background: #34363d; color: var(--chalk); font: 700 20px/1.2 'Sofia Sans', system-ui, sans-serif; padding: 16px 20px; touch-action: none; }
+button.go { background: var(--gold); color: var(--ink); }
+button:active, button.dn { filter: brightness(1.25); }
+section { position: fixed; inset: 0; display: none; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+[data-view=join] #join, [data-view=menu] #menu, [data-view=play] #play, [data-view=lock] #lock { display: flex; flex-direction: column; gap: 18px; }
+#join { background: var(--brick); justify-content: center; }
+#join p { max-width: 30ch; }
+form { display: flex; gap: 10px; flex-wrap: wrap; }
+label { flex-basis: 100%; }
+input { width: 5.2em; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font: 700 26px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; user-select: text; -webkit-user-select: text; }
+header { display: flex; align-items: center; gap: 12px; }
+header b { background: var(--gold); color: var(--ink); padding: 5px 12px; border-radius: 8px; }
+header span { margin-left: auto; font-size: 15px; opacity: .75; }
+.cross { flex: 1; display: grid; grid-template: 1fr 1.2fr 1fr / 1fr 1.2fr 1fr; gap: 10px; min-height: 0; }
+.cross button { font-size: 28px; padding: 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#say { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+#say .big { font-size: 64px; }
+#arrows { grid-template-columns: 1fr 1fr; gap: 10px; height: 38vh; display: none; }
+#arrows.on { display: grid; }
+#lock { background: #000; justify-content: center; align-items: center; text-align: center; color: #8b8b8b; }
+#lock button { background: #1c1c1c; color: #bbb; padding: 24px; }
+[hidden] { display: none !important; }
+@media (orientation: landscape) { h1 { font-size: 60px; } #join { gap: 10px; } }
+</style>
+</head>
+<body data-view="join">
+<section id="join">
+  <h1>Motion<br>Arena</h1>
+  <p id="msg" role="status">Tap Start to use this phone as your bat, racket or ball.</p>
+  <button id="start" class="go">Start</button>
+  <form id="codeForm"><label for="code">Code at the end of the address on your laptop</label><input id="code" maxlength="4" required pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></form>
+</section>
+
+<section id="menu">
+  <header><b class="who"></b><span class="lag"></span></header>
+  <p id="tip"></p>
+  <div class="cross">
+    <i></i><button data-nav="up" aria-label="Up">▲</button><i></i>
+    <button data-nav="left" aria-label="Left">◀</button><button data-nav="ok" class="go">OK</button><button data-nav="right" aria-label="Right">▶</button>
+    <i></i><button data-nav="down" aria-label="Down">▼</button><i></i>
+  </div>
+  <div class="row"><button data-nav="back">Back</button><button id="hand"></button></div>
+</section>
+
+<section id="play">
+  <header><b class="who"></b><span class="lag"></span><button data-nav="pause">Pause</button></header>
+  <div id="say"><p class="big" id="did">Ready</p><p id="how"></p></div>
+  <div id="arrows"><button data-hold="left" aria-label="Move left">◀</button><button data-hold="right" aria-label="Move right">▶</button></div>
+  <button id="lockBtn" class="go">Lock for pocket</button>
+</section>
+
+<section id="lock"><p>Locked. Slip the phone in your front trouser pocket.</p><button id="unlock">Hold to unlock</button></section>
+
+<script>const clamp = (x, a, b) => Math.min(b, Math.max(a, x));</script>
+<script src="swing.js"></script>
+<script>
+// phone -> laptop: hi, ping, nav, hold, swing, step, jump, kick     laptop -> phone: you, pong
+const el = id => document.getElementById(id), now = () => performance.now();
+const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase(), good = /^[A-Z]{4}$/.test(room);
+let hand = 'R', motion = false, started = false, laptop = false, locked = false, lag = 0, you = null, buzz = null, ws = null;
+try { hand = localStorage.getItem('arena-pad-hand') === 'L' ? 'L' : 'R'; } catch (e) { /* fine */ }
+
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const hi = () => send({ k: 'hi', motion, hand });
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/motion-arena/ws?role=pad&room=${room}`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.k === 'host') { laptop = true; hi(); }
+    else if (m.k === 'nohost') { laptop = false; you = null; }
+    else if (m.k === 'pong') { const half = clamp((now() - m.t) / 2, 0, 400); lag = lag ? lag * .8 + half * .2 : half; }
+    else if (m.k === 'you') { if (buzz !== null && m.buzz > buzz && navigator.vibrate) navigator.vibrate(m.hard ? 60 : 25); buzz = m.buzz; you = m; if (m.phase !== 'play' || m.mode !== 'pocket') locked = false; }
+    paint();
+  };
+  ws.onclose = () => { laptop = false; you = null; buzz = null; paint(); setTimeout(connect, 1000); };
+}
+setInterval(() => send({ k: 'ping', t: now(), lag: Math.round(lag), motion }), 1000);
+
+function paint() {
+  const view = !started || !laptop || !you ? 'join' : locked ? 'lock' : you.phase === 'play' ? 'play' : 'menu';
+  document.body.dataset.view = view;
+  if (view === 'join') {
+    el('start').hidden = started || !good;
+    el('msg').textContent = !good ? 'Open Motion Arena on your laptop, choose Phone controller, then scan its code or type it here.' : !started ? 'Tap Start to use this phone as your bat, racket or ball.' : 'Looking for your laptop. Is Motion Arena still open there?';
+    return;
+  }
+  document.querySelectorAll('.who').forEach(b => { b.textContent = `Player ${you.player + 1}`; });
+  document.querySelectorAll('.lag').forEach(b => { b.textContent = lag ? `${Math.round(lag)} ms` : ''; });
+  el('hand').textContent = hand === 'R' ? 'Right-handed' : 'Left-handed';
+  el('tip').textContent = motion ? 'The arrows move the menu on your laptop.' : why;
+  el('how').textContent = !you.mode ? 'This game doesn’t use the phone. Use the camera or keyboard.' : motion ? you.say : why;
+  el('lockBtn').hidden = !(you.mode === 'pocket' && motion);
+  el('arrows').classList.toggle('on', !!you.arrows);
+}
+let why = '', didTimer = 0;
+function did(text) { el('did').textContent = text; clearTimeout(didTimer); didTimer = setTimeout(() => { el('did').textContent = 'Ready'; }, 900); }
+
+// ---- buttons ----
+document.querySelectorAll('[data-nav]').forEach(b => {
+  let rep;
+  const v = b.dataset.nav, stop = () => { b.classList.remove('dn'); clearInterval(rep); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); b.classList.add('dn'); send({ k: 'nav', v }); if (/up|down|left|right/.test(v)) rep = setInterval(() => send({ k: 'nav', v, rep: 1 }), 330); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, stop);
+});
+document.querySelectorAll('[data-hold]').forEach(b => {
+  const say = on => { b.classList.toggle('dn', on); send({ k: 'hold', v: b.dataset.hold, on }); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); say(true); });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => say(false));
+});
+el('hand').addEventListener('click', () => { hand = hand === 'R' ? 'L' : 'R'; try { localStorage.setItem('arena-pad-hand', hand); } catch (e) { /* fine */ } hi(); paint(); });
+el('lockBtn').addEventListener('click', () => { locked = true; paint(); });
+{ let t; const b = el('unlock'), stop = () => clearTimeout(t); b.addEventListener('pointerdown', () => { t = setTimeout(() => { locked = false; paint(); }, 700); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, stop); }
+el('codeForm').addEventListener('submit', e => { e.preventDefault(); location.href = `/motion-arena/${el('code').value.toUpperCase()}`; });
+
+// ---- motion ----
+const swing = new Swing(s => {
+  if (!you || you.phase !== 'play' || you.mode !== 'hand') return;
+  send({ k: 'swing', hand, p: s.power, yaw: s.shape[3], rise: s.lift, twist: 0, age: Math.round(now() - s.at) });
+  did('Swing');
+});
+
+// In a pocket: a step is a bump, a kick is a bump with the thigh turning fast, a jump is a moment of falling.
+const leg = { slow: 9.81, up: false, step: 0, kick: 0, jump: 0, fall: 0 };
+function pocket(e, t) {
+  const G = e.accelerationIncludingGravity, W = e.rotationRate;
+  if (!G || G.x === null) return;
+  const g = Math.hypot(G.x, G.y, G.z), w = W && W.alpha !== null ? Math.hypot(W.alpha, W.beta, W.gamma) : 0;
+  leg.slow += (g - leg.slow) * .03;
+  const bump = g - leg.slow;
+  if (g < 4) { if (!leg.fall) leg.fall = t; else if (t - leg.fall > 110 && t - leg.jump > 700) { leg.jump = t; send({ k: 'jump', p: .7, age: Math.round(t - leg.fall) }); did('Jump'); } } else leg.fall = 0;
+  if (w > 380 && bump > 6 && t - leg.kick > 700) { leg.kick = t; send({ k: 'kick', p: clamp((w - 300) / 500, .2, 1), age: 0 }); did('Kick'); }
+  if (!leg.up && bump > 2.6 && t - leg.step > 210) { leg.up = true; leg.step = t; send({ k: 'step', age: 0 }); }
+  if (bump < .8) leg.up = false;
+}
+
+function listen() {
+  addEventListener('devicemotion', e => {
+    const t = now();
+    if (!swing.feed(e, t)) return;
+    if (!motion) { motion = true; hi(); paint(); }
+    if (you && you.phase === 'play' && you.mode === 'pocket') pocket(e, t);
+  });
+}
+const awake = () => { if (started && document.visibilityState === 'visible' && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); };
+document.addEventListener('visibilitychange', awake);
+
+el('start').addEventListener('click', async () => {
+  const D = window.DeviceMotionEvent;
+  why = 'No motion readings yet. Open this page in Safari or Chrome rather than inside another app. The arrows still work.';
+  try {
+    if (!D) why = 'This phone has no motion sensor the browser can use. The arrows still work.';
+    else if (D.requestPermission && await D.requestPermission() !== 'granted') why = 'Motion was turned down, so only the arrows work. Close this page and scan again to be asked again.';
+    else listen();
+  } catch (e) { /* the message above says what to do */ }
+  started = true;
+  awake();
+  connect();
+  paint();
+});
+el('code').value = good ? room : '';
+paint();
+</script>
+</body>
+</html>
